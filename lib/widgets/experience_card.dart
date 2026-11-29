@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:myportofolio_mobile/screens/competition_list_screen.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
 
 import '../screens/experience_list.dart';
@@ -6,8 +7,6 @@ import '../widgets/auth_guard.dart';
 import '../services/auth_state.dart';
 
 import 'package:provider/provider.dart';
-
-import 'package:myportofolio_mobile/screens/competition_form.dart';
 
 class ItemCard extends StatelessWidget {
   final ItemHomepage item;
@@ -42,19 +41,22 @@ class ItemCard extends StatelessWidget {
             }
             return;
           }
+          if (item.name == "Add Competitions") {
+            openCompetitionForm(context);
+            return;
+          }
+          if (item.name == "View Competitions") {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const CompetitionListPage()),
+            );
+            return;
+          }
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(
               SnackBar(content: Text("You pressed the ${item.name} button!")),
             );
-          if (item.name == "Add Competitions") {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const CompetitionFormPage(),
-              ),
-            );
-          }
         },
         child: Container(
           padding: const EdgeInsets.all(8),

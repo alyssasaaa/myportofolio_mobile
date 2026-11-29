@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:myportofolio_mobile/screens/competition_list_screen.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
 
 import '../screens/experience_list.dart';
@@ -6,8 +7,6 @@ import '../widgets/auth_guard.dart';
 import '../services/auth_state.dart';
 
 import 'package:provider/provider.dart';
-
-import 'package:myportofolio_mobile/screens/competition_form.dart';
 
 class LeftDrawer extends StatelessWidget {
   const LeftDrawer({super.key});
@@ -65,6 +64,17 @@ class LeftDrawer extends StatelessWidget {
             },
           ),
           ListTile(
+            leading: const Icon(Icons.work_outline),
+            title: const Text('View Competitions'),
+            onTap: () {
+              scaffold.closeDrawer();
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const CompetitionListPage()),
+              );
+            },
+          ),
+          ListTile(
             leading: const Icon(Icons.add_circle_outline),
             title: const Text('Add Experiences'),
             onTap: () {
@@ -76,12 +86,8 @@ class LeftDrawer extends StatelessWidget {
             leading: const Icon(Icons.emoji_events_outlined),
             title: const Text('Add Competitions'),
             onTap: () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const CompetitionFormPage(),
-                ),
-              );
+              scaffold.closeDrawer();
+              openCompetitionForm(scaffold.context);
             },
           ),
           ListTile(

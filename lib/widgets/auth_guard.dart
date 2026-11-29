@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:myportofolio_mobile/screens/competition_form.dart';
 import 'package:provider/provider.dart';
 
 import '../screens/experience_form.dart';
@@ -19,6 +20,15 @@ Future<void> openExperienceForm(BuildContext context) async {
     await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const ExperienceFormPage()),
+    );
+  }
+}
+
+Future<void> openCompetitionForm(BuildContext context) async {
+  if (await ensureLoggedIn(context) && context.mounted) {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const CompetitionFormPage()),
     );
   }
 }

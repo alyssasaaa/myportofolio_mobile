@@ -18,7 +18,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(action);
       await tester.pumpAndSettle();
-      expect(find.text('Add Competition Form'), findsOneWidget);
+      expect(find.widgetWithText(ElevatedButton, 'Login'), findsOneWidget);
+      expect(find.text('Add Competition Form'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
