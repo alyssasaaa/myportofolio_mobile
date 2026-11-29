@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
+import 'package:provider/provider.dart';
+
+import '../models/competition.dart';
+import '../services/api_client.dart';
+import '../services/auth_state.dart';
+import '../widgets/auth_guard.dart';
 
 class CompetitionFormPage extends StatefulWidget {
   const CompetitionFormPage({super.key});
@@ -31,6 +37,77 @@ class _CompetitionFormPageState extends State<CompetitionFormPage> {
     'individual': 'Individual',
     'group': 'Group',
   };
+
+  bool _saving = false;
+
+  Future<void> _submit() async {
+    if (_saving || !_formKey.currentState!.validate()) return;
+
+    setState(() => _saving = true);
+    try {
+      if (!await ensureLoggedIn(context) || !mounted) return;
+
+      final competition = Competition(
+        title: _title.trim(),
+        organizer: _organizer.trim(),
+        competitionType: _competitionType!,
+        description: _description.trim(),
+        competitionDate: _competitionDate!.toIso8601String().split('T').first,
+        achievement: _achievement.trim(),
+        participationType: _participationType,
+        projectUrl: _projectUrl.trim(),
+        projectImageUrl: _projectImageUrl.trim(),
+      );
+
+      final token = context.read<AuthState>().token!;
+      final saved = await context.read<ApiClient>().createCompetition(
+        competition,
+        token,
+      );
+      if (!mounted) return;
+
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Competition added successfully!'),
+          content: Text(saved.title),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+      if (mounted) Navigator.pop(context);
+    } on ApiException catch (error) {
+      if (!mounted) return;
+
+      if (error.invalidToken) {
+        context.read<AuthState>().clear();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Your session expired. Please log in again.'),
+          ),
+        );
+        await ensureLoggedIn(context);
+      } else {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not save the competition. Check your connection.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -369,73 +446,7 @@ class _CompetitionFormPageState extends State<CompetitionFormPage> {
                     style: ButtonStyle(
                       backgroundColor: WidgetStateProperty.all(Colors.indigo),
                     ),
-                    onPressed: () {
-                      if (_formKey.currentState!.validate()) {
-                        showDialog(
-                          context: context,
-                          builder: (context) {
-                            return AlertDialog(
-                              title: const Text(
-                                'Competition added successfully!',
-                              ),
-                              content: SingleChildScrollView(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('Competition Title: $_title'),
-                                    Text('Organizer: $_organizer'),
-                                    Text(
-                                      'Competition Type: ${_competitionTypes[_competitionType]}',
-                                    ),
-                                    Text('Description: $_description'),
-                                    Text(
-                                      'Competition Date: ${_competitionDate.toString().substring(0, 10)}',
-                                    ),
-                                    Text('Achievement: $_achievement'),
-                                    Text(
-                                      'Participation Type: ${_participationTypes[_participationType]}',
-                                    ),
-                                    Text(
-                                      'Competition URL: ${_projectUrl.trim().isEmpty ? "Not provided" : _projectUrl}',
-                                    ),
-                                    Text(
-                                      'Competition Image URL: ${_projectImageUrl.trim().isEmpty ? "Not provided" : _projectImageUrl}',
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              actions: [
-                                TextButton(
-                                  child: const Text('OK'),
-                                  onPressed: () {
-                                    Navigator.pop(context);
-                                    setState(() {
-                                      _title = '';
-                                      _organizer = '';
-                                      _competitionType = null;
-                                      _description = '';
-                                      _competitionDate = null;
-                                      _achievement = '';
-                                      _participationType = 'individual';
-                                      _projectUrl = '';
-                                      _projectImageUrl = '';
-                                    });
-
-                                    // Rebuild the default initial values before resetting.
-                                    WidgetsBinding.instance
-                                        .addPostFrameCallback((_) {
-                                          if (mounted) {
-                                            _formKey.currentState!.reset();
-                                          }
-                                        });
-                                  },
-                                ),
-                              ],
-                            );
-                          },
-                        );
-                      }
-                    },
+                    onPressed: _saving ? null : _submit,
                     child: const Text(
                       "Save",
                       style: TextStyle(color: Colors.white),

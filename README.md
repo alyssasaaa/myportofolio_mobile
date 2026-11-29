@@ -1,9 +1,53 @@
 # myportofolio_mobile
 
+[![CI](https://github.com/alyssasaaa/myportofolio_mobile/actions/workflows/main.yaml/badge.svg?branch=main)](https://github.com/alyssasaaa/myportofolio_mobile/actions/workflows/main.yaml)
+
 ## MyPortfolio Flutter project.
 Name: Alyssa Rahma Adjani
 
 Class: PBP KI
+
+## Run the app locally
+
+### 1. Start the Django API
+
+Clone the [Django backend repository](https://github.com/alyssasaaa/myportofolio) and run these commands from its root on macOS or Linux. For a fresh local database, create a superuser to test adding competitions. Viewing competitions is public.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+Leave the server running. Open the [local Competition API](http://localhost:8000/api/v1/competitions/) to check the connection. An empty list is expected for a fresh database.
+
+### 2. Generate the Flutter models
+
+In a second terminal, open the root of this Flutter repository. CI uses Flutter 3.47.9. Generate the JSON serializers before the first run and again after changing an annotated model.
+
+```sh
+flutter pub get
+dart run build_runner build
+```
+
+### 3. Launch Flutter
+
+For Chrome on the same computer as Django, run
+
+```sh
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000
+```
+
+For an Android emulator, start the emulator and run
+
+```sh
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
+```
+
+Select the emulator if Flutter prompts for a device. Set `API_BASE_URL` to the server origin since the app appends `/api/v1/` itself. To verify a write, choose **Add Competitions**, sign in with the local superuser, save an entry, and refresh **View Competitions**.
 
 ### Assignment 7
 
@@ -72,3 +116,24 @@ Class: PBP KI
 | AI disclosure description | AI chat log |
 | --- | --- |
 | • I used Codex to map my Django Competition fields to Flutter inputs and debug the `_competitionName` and `_title` mismatch.<br>• Codex reviewed my Save button and pointed out that both optional URLs were missing from the summary and reset. I updated the code and tested the form using `flutter run`.<br>• I shared a screenshot of layout overflow warnings. Codex fixed the home screen layout and competition dropdowns, then verified the changes with widget tests at three phone widths.<br>• Codex helped me check the Assignment 8 requirements, gave me hints for questions 2–4, reviewed my draft for question 2, and helped format this disclosure. | [View the Assignment 8 Codex conversation](https://chatgpt.com/s/cx_6b02b765b7a081918cce4b4a856fb3eb) |
+
+### Assignment 9
+
+1. `@JsonSerializable` automates the conversion between Dart model objects and JSON data. This keeps serialization logic inside the model rather than requiring each widget to construct its own JSON manually. Moreover, `FieldRename.snake` automatically converts Dart's camelCase field names into snake_case, which is the naming convention commonly used by the Django backend. For example, if I manually sent competitionDate, Django would look for competition_date and return 400 Bad Request because the required field was missing. Meanwhile, `@JsonKey(includeToJson: false)` lets flutter read the server-assigned id when loading a saved competition and omit it when creating one. 
+
+2. The `build()` method can be called multiple times whenever the widget rebuilds, such as after calling `setState()` or when its parent widget changes. If the Future is created directly inside `build()`, every rebuild may trigger another API request. This can cause unnecessary network traffic, repeated loading states, and inconsistent UI behavior. Initializing the Future in `initState()` ensures that the initial API request is made once per State instance.
+
+   I store the Future from getCompetitions() in initState() so rebuilding the screen does not send another request. Tapping Retry or pulling to refresh starts a new request intentionally. ApiClient throws an ApiException when a request fails so the screen can distinguish a successful empty list (“No competitions found”) from a failed request (“Could not load competitions”). Returning null would lose the HTTP status and error message.
+
+3. With Django’s SessionAuthentication, the browser sends a session cookie after login, and Django checks a CSRF token when the user submits a form. In Flutter, AuthState holds the API token in memory, and createCompetition() sends it in the Authorization: Token <key> header when I press Save. Keeping both methods enabled lets the website reuse its browser sessions while the mobile app authenticates with a token.
+
+4. In my workflow, the build job uses very_good_workflows with Flutter 3.47.9. It installs dependencies, regenerates the serializers, checks Dart formatting, runs static analysis, and runs the tests with coverage. My min_coverage: 0 setting means there is no minimum coverage percentage, but a failing test still fails the job. Since build_apk has needs: build, GitHub skips the APK job if those checks fail. When build passes, build_apk builds the release APK and uploads it as a downloadable artifact named app-release-apk. I keep *.g.dart files out of Git because both jobs run build_runner to regenerate them from my annotated models in their own checkouts.
+
+#### Assignment 9 AI Usage Report
+
+| AI disclosure description | AI chat log |
+| --- | --- |
+| **Model and API integration.** I adapted the tutorial’s `Experience` example for my `Competition` model and asked Codex to review my changes. Copying the example gave me a starting point, but I still had to check the field names and values against my Django backend. I corrected the API path from `competition` to `competitions`, changed the `participationType` default from the display label `'Individual'` to the stored value `'individual'`, and regenerated `competition.g.dart`. | [IA9 Codex conversation](https://chatgpt.com/s/cx_6b0bb004696c81919ac0782b7823bdeb) |
+| **Checking AI feedback against the checklist.** Codex initially told me I could move on after checking the home button and list screen. When I asked for a review against the full assignment, we found that the drawer still needed a **View Competitions** action and the detail page omitted `id`, `createdAt`, and `isStarred`. I added the drawer action and the missing fields myself. This showed me why a passing analyzer and a working home button were insufficient evidence that I had met every navigation and display requirement. | Same conversation |
+| **Authentication and saving.** Codex provided a sample `_submit()` method, which I adapted to my form. My first attempt put a second `onPressed` inside the button callback, so tapping Save never called `_submit`. I corrected the binding to `onPressed: _saving ? null : _submit`. I also connected both Add buttons to `openCompetitionForm()` and changed the form to await Django’s response before showing success. Reviewing that sequence helped me identify a flaw in my earlier form: it could display “Competition added successfully!” after local validation even though it had never sent a POST request. | Same conversation |
+| **Reflection and verification limits.** I used Codex for feedback on my drafts for questions 1 and 2, for prompts and technical material on questions 3 and 4, and to help draft this disclosure. Its source reviews helped me trace the code, but they could not establish whether a competition persisted in a running Django database or whether GitHub produced a downloadable APK. Those claims require separate evidence from an end-to-end test and the GitHub Actions run for the submitted commit. | Same conversation |

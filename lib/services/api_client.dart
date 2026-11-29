@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:myportofolio_mobile/models/competition.dart';
 
 import '../config.dart';
 import '../models/experience.dart';
@@ -28,6 +29,17 @@ class ApiClient {
     _check(response);
     return (jsonDecode(utf8.decode(response.bodyBytes)) as List)
         .map((item) => Experience.fromJson(item))
+        .toList();
+  }
+
+  Future<List<Competition>> getCompetitions() async {
+    final response = await client.get(
+      _uri('competitions'),
+      headers: {'Accept': 'application/json'},
+    );
+    _check(response);
+    return (jsonDecode(utf8.decode(response.bodyBytes)) as List)
+        .map((item) => Competition.fromJson(item))
         .toList();
   }
 
@@ -67,6 +79,18 @@ class ApiClient {
       token: token,
     );
     return Experience.fromJson(jsonDecode(utf8.decode(response.bodyBytes)));
+  }
+
+  Future<Competition> createCompetition(
+    Competition competition,
+    String token,
+  ) async {
+    final response = await _post(
+      'competitions',
+      body: competition.toJson(),
+      token: token,
+    );
+    return Competition.fromJson(jsonDecode(utf8.decode(response.bodyBytes)));
   }
 
   Future<void> logout(String token) async =>
